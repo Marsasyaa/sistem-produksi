@@ -7,13 +7,15 @@
 
     <style>
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
+            font-family: Arial, sans-serif;
         }
 
         body {
-            margin: 0;
-            font-family: Arial, sans-serif;
             background: #f4f6fb;
+            color: #333;
         }
 
         .sidebar {
@@ -24,24 +26,20 @@
             position: fixed;
             top: 0;
             left: 0;
-            padding: 25px 15px;
             overflow-y: auto;
         }
 
         .sidebar h2 {
-            font-size: 20px;
-            text-align: center;
-            margin-bottom: 30px;
+            padding: 25px 20px;
+            font-size: 21px;
         }
 
         .sidebar a {
             display: block;
+            padding: 14px 25px;
             color: white;
             text-decoration: none;
-            padding: 13px 15px;
-            margin-bottom: 5px;
-            border-radius: 6px;
-            font-size: 14px;
+            font-size: 15px;
         }
 
         .sidebar a:hover,
@@ -52,18 +50,49 @@
         .main {
             margin-left: 250px;
             padding: 30px;
+            min-height: 100vh;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 25px;
+            color: #263654;
         }
 
         .content {
             background: white;
             padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
         }
 
-        h1 {
-            color: #192957;
-            margin-top: 0;
+        .content h2 {
+            margin-bottom: 10px;
+            font-size: 20px;
+            color: #263654;
+        }
+
+        .total {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .btn-tambah {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .btn-tambah:hover {
+            background: #1d4ed8;
         }
 
         .success, .error {
@@ -73,8 +102,8 @@
         }
 
         .success {
-            background: #d1fae5;
-            color: #065f46;
+            background: #dcfce7;
+            color: #166534;
         }
 
         .error {
@@ -82,39 +111,31 @@
             color: #991b1b;
         }
 
-        .btn-tambah {
-            display: inline-block;
-            background: #2563eb;
-            color: white;
-            text-decoration: none;
-            padding: 10px 15px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-        }
-
         .table-wrapper {
             overflow-x: auto;
+            margin-top: 20px;
         }
 
         table {
             width: 100%;
-            min-width: 900px;
+            min-width: 950px;
             border-collapse: collapse;
         }
 
         th, td {
-            border: 1px solid #e5e7eb;
-            padding: 12px;
+            padding: 13px 12px;
             text-align: left;
+            border-bottom: 1px solid #e5e7eb;
         }
 
         th {
-            background: #192957;
-            color: white;
+            background: #f8fafc;
+            color: #263654;
+            white-space: nowrap;
         }
 
-        tr:nth-child(even) {
-            background: #f9fafb;
+        tbody tr:hover {
+            background: #f8fafc;
         }
 
         .status {
@@ -131,13 +152,18 @@
         }
 
         .disetujui {
-            background: #d1fae5;
-            color: #065f46;
+            background: #dcfce7;
+            color: #166534;
         }
 
         .ditolak {
             background: #fee2e2;
             color: #991b1b;
+        }
+
+        .diproses {
+            background: #dbeafe;
+            color: #1e40af;
         }
 
         .btn {
@@ -148,8 +174,8 @@
             text-decoration: none;
             color: white;
             cursor: pointer;
-            margin: 2px;
             font-size: 12px;
+            white-space: nowrap;
         }
 
         .btn-setujui {
@@ -168,9 +194,44 @@
             background: #991b1b;
         }
 
+        .btn-setujui:hover {
+            background: #15803d;
+        }
+
+        .btn-tolak:hover,
+        .btn-hapus:hover {
+            background: #b91c1c;
+        }
+
+        .btn-edit:hover {
+            background: #d97706;
+        }
+
+        .aksi {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .aksi form {
+            margin: 0;
+        }
+
+        .kosong {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
         @media (max-width: 768px) {
             .sidebar {
                 width: 190px;
+            }
+
+            .sidebar a {
+                padding: 12px 18px;
+                font-size: 14px;
             }
 
             .main {
@@ -179,11 +240,16 @@
             }
 
             .content {
-                padding: 15px;
+                padding: 18px;
+            }
+
+            .header h1 {
+                font-size: 21px;
             }
         }
     </style>
 </head>
+
 <body>
 
     <div class="sidebar">
@@ -204,9 +270,18 @@
     </div>
 
     <div class="main">
+
+        <div class="header">
+            <h1>Data Perintah Kerja Produksi</h1>
+        </div>
+
         <div class="content">
 
-            <h1>Data Perintah Kerja Produksi</h1>
+            <h2>Daftar Work Order</h2>
+
+            <p class="total">
+                Total Work Order: {{ $workOrders->count() }}
+            </p>
 
             @if(session('success'))
                 <div class="success">
@@ -217,6 +292,16 @@
             @if(session('error'))
                 <div class="error">
                     {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    <ul style="margin-left: 20px;">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
@@ -244,8 +329,8 @@
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $wo->nomor_wo }}</td>
-                                <td>{{ $wo->product->nama_produk }}</td>
-                                <td>{{ $wo->target_produksi }}</td>
+                                <td>{{ $wo->product->nama_produk ?? '-' }}</td>
+                                <td>{{ number_format($wo->target_produksi, 2, ',', '.') }}</td>
                                 <td>{{ $wo->tanggal_mulai }}</td>
                                 <td>{{ $wo->tanggal_selesai ?? '-' }}</td>
 
@@ -256,54 +341,57 @@
                                 </td>
 
                                 <td>
-                                    @if($wo->status === 'menunggu')
+                                    <div class="aksi">
 
-                                        <form action="{{ route('work-orders.approve', $wo->id) }}"
-                                              method="POST"
-                                              style="display:inline;">
+                                        @if($wo->status === 'menunggu')
+
+                                            <form action="{{ route('work-orders.approve', $wo->id) }}"
+                                                  method="POST">
+                                                @csrf
+
+                                                <button type="submit"
+                                                        class="btn btn-setujui"
+                                                        onclick="return confirm('Setujui Work Order ini?')">
+                                                    Setujui
+                                                </button>
+                                            </form>
+
+                                            <form action="{{ route('work-orders.reject', $wo->id) }}"
+                                                  method="POST">
+                                                @csrf
+
+                                                <button type="submit"
+                                                        class="btn btn-tolak"
+                                                        onclick="return confirm('Tolak Work Order ini?')">
+                                                    Tolak
+                                                </button>
+                                            </form>
+
+                                        @endif
+
+                                        <a href="{{ route('work-orders.edit', $wo->id) }}"
+                                           class="btn btn-edit">
+                                            Edit
+                                        </a>
+
+                                        <form action="{{ route('work-orders.destroy', $wo->id) }}"
+                                              method="POST">
                                             @csrf
+                                            @method('DELETE')
+
                                             <button type="submit"
-                                                    class="btn btn-setujui"
-                                                    onclick="return confirm('Setujui Work Order ini?')">
-                                                Setujui
+                                                    class="btn btn-hapus"
+                                                    onclick="return confirm('Yakin ingin menghapus Work Order ini?')">
+                                                Hapus
                                             </button>
                                         </form>
 
-                                        <form action="{{ route('work-orders.reject', $wo->id) }}"
-                                              method="POST"
-                                              style="display:inline;">
-                                            @csrf
-                                            <button type="submit"
-                                                    class="btn btn-tolak"
-                                                    onclick="return confirm('Tolak Work Order ini?')">
-                                                Tolak
-                                            </button>
-                                        </form>
-
-                                    @endif
-
-                                    <a href="{{ route('work-orders.edit', $wo->id) }}"
-                                       class="btn btn-edit">
-                                        Edit
-                                    </a>
-
-                                    <form action="{{ route('work-orders.destroy', $wo->id) }}"
-                                          method="POST"
-                                          style="display:inline;">
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button type="submit"
-                                                class="btn btn-hapus"
-                                                onclick="return confirm('Yakin ingin menghapus data ini?')">
-                                            Hapus
-                                        </button>
-                                    </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" style="text-align:center;">
+                                <td colspan="8" class="kosong">
                                     Belum ada data Work Order.
                                 </td>
                             </tr>

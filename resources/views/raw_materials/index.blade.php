@@ -70,9 +70,24 @@
             overflow-x: auto;
         }
 
-        .content h2 {
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
             margin-bottom: 20px;
+        }
+
+        .content h2 {
             font-size: 20px;
+            color: #263654;
+        }
+
+        .total {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: 7px;
         }
 
         .btn {
@@ -94,8 +109,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
-            min-width: 850px;
+            min-width: 950px;
         }
 
         th, td {
@@ -111,11 +125,13 @@
         }
 
         .btn-edit {
+            display: inline-block;
             background: #f59e0b;
             color: white;
             padding: 7px 11px;
             border-radius: 5px;
             text-decoration: none;
+            font-size: 13px;
         }
 
         .btn-delete {
@@ -125,6 +141,7 @@
             border: none;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 13px;
         }
 
         .success {
@@ -135,14 +152,40 @@
             margin-bottom: 15px;
         }
 
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        .stock-minimum {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
         @media (max-width: 768px) {
             .sidebar {
-                width: 190px;
+                position: relative;
+                width: 100%;
+                height: auto;
+                max-height: 300px;
             }
 
             .main {
-                margin-left: 190px;
+                margin-left: 0;
                 padding: 15px;
+            }
+
+            .content {
+                padding: 18px;
             }
         }
     </style>
@@ -175,7 +218,18 @@
 
         <div class="content">
 
-            <h2>Daftar Bahan Baku</h2>
+            <div class="content-header">
+                <div>
+                    <h2>Daftar Bahan Baku</h2>
+                    <p class="total">
+                        Total bahan baku: {{ $rawMaterials->count() }}
+                    </p>
+                </div>
+
+                <a href="{{ route('raw-materials.create') }}" class="btn">
+                    + Tambah Bahan Baku
+                </a>
+            </div>
 
             @if(session('success'))
                 <div class="success">
@@ -183,9 +237,19 @@
                 </div>
             @endif
 
-            <a href="{{ route('raw-materials.create') }}" class="btn">
-                + Tambah Bahan Baku
-            </a>
+            @if(session('error'))
+                <div class="error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
 
             <table>
                 <thead>
@@ -212,7 +276,10 @@
                             <td>
                                 Rp {{ number_format($material->harga, 0, ',', '.') }}
                             </td>
-                            <td>{{ $material->stok_minimum }}</td>
+                            <td>
+                                {{ number_format($material->stok_minimum, 2, ',', '.') }}
+                                {{ $material->unit->simbol ?? '' }}
+                            </td>
                             <td>
                                 <a href="{{ route('raw-materials.edit', $material->id) }}"
                                    class="btn-edit">
@@ -235,7 +302,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align:center;">
+                            <td colspan="8" class="empty">
                                 Belum ada data bahan baku.
                             </td>
                         </tr>

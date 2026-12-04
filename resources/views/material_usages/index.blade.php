@@ -7,13 +7,15 @@
 
     <style>
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
+            font-family: Arial, sans-serif;
         }
 
         body {
-            margin: 0;
-            font-family: Arial, sans-serif;
             background: #f4f6fb;
+            color: #333;
         }
 
         .sidebar {
@@ -24,24 +26,20 @@
             position: fixed;
             top: 0;
             left: 0;
-            padding: 25px 15px;
             overflow-y: auto;
         }
 
         .sidebar h2 {
-            font-size: 20px;
-            text-align: center;
-            margin-bottom: 30px;
+            padding: 25px 20px;
+            font-size: 21px;
         }
 
         .sidebar a {
             display: block;
+            padding: 14px 25px;
             color: white;
             text-decoration: none;
-            padding: 13px 15px;
-            margin-bottom: 5px;
-            border-radius: 6px;
-            font-size: 14px;
+            font-size: 15px;
         }
 
         .sidebar a:hover,
@@ -52,25 +50,34 @@
         .main {
             margin-left: 250px;
             padding: 30px;
+            min-height: 100vh;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 25px;
+            color: #263654;
         }
 
         .content {
             background: white;
             padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
         }
 
-        h1 {
-            color: #192957;
-            margin-top: 0;
+        .content h2 {
+            margin-bottom: 10px;
+            font-size: 20px;
+            color: #263654;
         }
 
-        .success {
-            background: #d1fae5;
-            color: #065f46;
-            padding: 12px;
-            border-radius: 6px;
+        .total {
+            color: #64748b;
+            font-size: 14px;
             margin-bottom: 20px;
         }
 
@@ -79,47 +86,86 @@
             background: #2563eb;
             color: white;
             text-decoration: none;
-            padding: 10px 15px;
+            padding: 10px 16px;
             border-radius: 6px;
-            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .btn-tambah:hover {
+            background: #1d4ed8;
+        }
+
+        .success, .error {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
         .table-wrapper {
             overflow-x: auto;
+            margin-top: 20px;
         }
 
         table {
             width: 100%;
+            min-width: 700px;
             border-collapse: collapse;
         }
 
         th, td {
-            border: 1px solid #e5e7eb;
-            padding: 12px;
+            padding: 13px 12px;
             text-align: left;
+            border-bottom: 1px solid #e5e7eb;
         }
 
         th {
-            background: #192957;
-            color: white;
+            background: #f8fafc;
+            color: #263654;
+            white-space: nowrap;
         }
 
-        tr:nth-child(even) {
-            background: #f9fafb;
+        tbody tr:hover {
+            background: #f8fafc;
         }
 
         .btn-hapus {
             background: #dc2626;
             color: white;
-            padding: 7px 10px;
+            padding: 7px 11px;
             border: none;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-hapus:hover {
+            background: #b91c1c;
+        }
+
+        .kosong {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
         }
 
         @media (max-width: 768px) {
             .sidebar {
                 width: 190px;
+            }
+
+            .sidebar a {
+                padding: 12px 18px;
+                font-size: 14px;
             }
 
             .main {
@@ -128,11 +174,16 @@
             }
 
             .content {
-                padding: 15px;
+                padding: 18px;
+            }
+
+            .header h1 {
+                font-size: 21px;
             }
         }
     </style>
 </head>
+
 <body>
 
     <div class="sidebar">
@@ -153,13 +204,38 @@
     </div>
 
     <div class="main">
+
+        <div class="header">
+            <h1>Data Pemakaian Bahan Baku Produksi</h1>
+        </div>
+
         <div class="content">
 
-            <h1>Data Pemakaian Bahan Baku Produksi</h1>
+            <h2>Daftar Penggunaan Bahan</h2>
+
+            <p class="total">
+                Total pemakaian bahan: {{ $materialUsages->count() }}
+            </p>
 
             @if(session('success'))
                 <div class="success">
                     {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    <ul style="margin-left: 20px;">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
@@ -183,19 +259,18 @@
                         @forelse($materialUsages as $usage)
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
-                                <td>{{ $usage->workOrder->nomor_wo }}</td>
-                                <td>{{ $usage->rawMaterial->nama_bahan }}</td>
-                                <td>{{ $usage->jumlah_digunakan }}</td>
+                                <td>{{ $usage->workOrder->nomor_wo ?? '-' }}</td>
+                                <td>{{ $usage->rawMaterial->nama_bahan ?? '-' }}</td>
+                                <td>{{ number_format($usage->jumlah_digunakan, 2, ',', '.') }}</td>
                                 <td>
                                     <form action="{{ route('material-usages.destroy', $usage->id) }}"
-                                          method="POST"
-                                          style="display:inline;">
+                                          method="POST">
                                         @csrf
                                         @method('DELETE')
 
                                         <button type="submit"
                                                 class="btn-hapus"
-                                                onclick="return confirm('Yakin ingin menghapus data ini?')">
+                                                onclick="return confirm('Yakin ingin menghapus data pemakaian bahan ini?')">
                                             Hapus
                                         </button>
                                     </form>
@@ -203,7 +278,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" style="text-align:center;">
+                                <td colspan="5" class="kosong">
                                     Belum ada data pemakaian bahan baku.
                                 </td>
                             </tr>

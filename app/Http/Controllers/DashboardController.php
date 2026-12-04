@@ -12,7 +12,7 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // Menghitung stok seluruh bahan baku
+        // Mengambil semua bahan baku
         $rawMaterials = RawMaterial::all();
 
         foreach ($rawMaterials as $material) {
@@ -27,7 +27,7 @@ class DashboardController extends Controller
             $material->stok_tersedia = $masuk - $keluar;
         }
 
-        // Menghitung stok seluruh produk jadi
+        // Mengambil semua produk jadi
         $products = Product::all();
 
         foreach ($products as $product) {
@@ -48,14 +48,21 @@ class DashboardController extends Controller
         $totalWorkOrder = WorkOrder::count();
         $totalHasilProduksi = ProductionResult::count();
 
-        // Total stok
+        // Total stok berdasarkan transaksi persediaan
         $totalStokBahanBaku = $rawMaterials->sum('stok_tersedia');
         $totalStokProduk = $products->sum('stok_tersedia');
 
-        // Bahan baku yang stoknya mencapai batas minimum
+        // Bahan baku yang mencapai batas stok minimum
         $bahanBakuMenipis = $rawMaterials->filter(function ($material) {
             return $material->stok_tersedia <= $material->stok_minimum;
         });
+
+        // Ringkasan status Work Order
+        $totalWorkOrderMenunggu = WorkOrder::where('status', 'menunggu')->count();
+
+        $totalWorkOrderDisetujui = WorkOrder::where('status', 'disetujui')->count();
+
+        $totalWorkOrderDitolak = WorkOrder::where('status', 'ditolak')->count();
 
         // Work Order terbaru
         $workOrders = WorkOrder::with('product')
@@ -63,20 +70,22 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        // Data grafik hasil produksi yang disetujui
-        $totalProduksiDisetujui = ProductionResult::where('status', 'disetujui')
+        // Total produksi yang sudah disetujui
+        $hasilProduksiDisetujui = ProductionResult::where('status', 'disetujui');
+
+        $totalProduksiDisetujui = (clone $hasilProduksiDisetujui)
             ->sum('jumlah_produksi');
 
-        $totalRejectDisetujui = ProductionResult::where('status', 'disetujui')
+        $totalRejectDisetujui = (clone $hasilProduksiDisetujui)
             ->sum('jumlah_reject');
 
-        // Data grafik persediaan bahan baku
-        $stokBahanBaku = $rawMaterials;
+        // Total produk baik yang sudah disetujui
+        $totalProdukBaik = $totalProduksiDisetujui - $totalRejectDisetujui;
 
-        // Data grafik persediaan produk jadi
+        // Data grafik persediaan
+        $stokBahanBaku = $rawMaterials;
         $stokProdukJadi = $products;
 
-        // Menampilkan Dashboard
         return view('dashboard', compact(
             'totalBahanBaku',
             'totalProduk',
@@ -84,10 +93,14 @@ class DashboardController extends Controller
             'totalHasilProduksi',
             'totalStokBahanBaku',
             'totalStokProduk',
+            'totalWorkOrderMenunggu',
+            'totalWorkOrderDisetujui',
+            'totalWorkOrderDitolak',
             'workOrders',
             'bahanBakuMenipis',
             'totalProduksiDisetujui',
             'totalRejectDisetujui',
+            'totalProdukBaik',
             'stokBahanBaku',
             'stokProdukJadi'
         ));

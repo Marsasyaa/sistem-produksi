@@ -64,6 +64,18 @@
         h1 {
             color: #192957;
             margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 20px;
+        }
+
+        .total {
+            margin-bottom: 20px;
+            color: #4b5563;
+            font-size: 14px;
         }
 
         .success, .error {
@@ -92,6 +104,10 @@
             margin-bottom: 20px;
         }
 
+        .btn-tambah:hover {
+            background: #1d4ed8;
+        }
+
         .table-wrapper {
             overflow-x: auto;
         }
@@ -106,6 +122,7 @@
             border: 1px solid #e5e7eb;
             padding: 12px;
             text-align: left;
+            font-size: 14px;
         }
 
         th {
@@ -163,6 +180,16 @@
             background: #991b1b;
         }
 
+        .btn:hover {
+            opacity: 0.85;
+        }
+
+        .empty {
+            text-align: center;
+            color: #6b7280;
+            padding: 25px;
+        }
+
         @media (max-width: 768px) {
             .sidebar {
                 width: 190px;
@@ -202,6 +229,7 @@
         <div class="content">
 
             <h1>Data Hasil Produksi</h1>
+            <p class="subtitle">Daftar hasil produksi dari setiap Work Order.</p>
 
             @if(session('success'))
                 <div class="success">
@@ -214,6 +242,18 @@
                     {{ session('error') }}
                 </div>
             @endif
+
+            @if($errors->any())
+                <div class="error">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            <p class="total">
+                Total hasil produksi: <strong>{{ $productionResults->count() }}</strong>
+            </p>
 
             <a href="{{ route('production-results.create') }}" class="btn-tambah">
                 + Tambah Hasil Produksi
@@ -240,8 +280,8 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $result->workOrder->nomor_wo }}</td>
                                 <td>{{ $result->workOrder->product->nama_produk }}</td>
-                                <td>{{ $result->jumlah_produksi }}</td>
-                                <td>{{ $result->jumlah_reject }}</td>
+                                <td>{{ number_format($result->jumlah_produksi, 2, ',', '.') }}</td>
+                                <td>{{ number_format($result->jumlah_reject, 2, ',', '.') }}</td>
                                 <td>{{ $result->catatan ?? '-' }}</td>
 
                                 <td>
@@ -291,7 +331,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" style="text-align:center;">
+                                <td colspan="8" class="empty">
                                     Belum ada data hasil produksi.
                                 </td>
                             </tr>

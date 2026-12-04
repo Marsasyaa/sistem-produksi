@@ -94,6 +94,7 @@
         .section h2 {
             margin-bottom: 18px;
             font-size: 19px;
+            color: #172554;
         }
 
         .warning-message {
@@ -148,6 +149,47 @@
         .chart-bar {
             height: 25px;
             transition: width 0.5s ease;
+        }
+
+        .stock-chart-item {
+            margin-bottom: 20px;
+        }
+
+        .stock-chart-label {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .stock-chart-label strong {
+            color: #172554;
+        }
+
+        .stock-value {
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .stock-material {
+            background: #2563eb;
+        }
+
+        .stock-product {
+            background: #16a34a;
+        }
+
+        .status-menunggu {
+            color: #d97706 !important;
+        }
+
+        .status-disetujui {
+            color: #16a34a !important;
+        }
+
+        .status-ditolak {
+            color: #dc2626 !important;
         }
 
         @media (max-width: 900px) {
@@ -235,6 +277,37 @@
                 <p>{{ number_format($totalStokProduk, 2, ',', '.') }}</p>
             </div>
 
+            <div class="card">
+                <h3>Total Produk Baik</h3>
+                <p>{{ number_format($totalProdukBaik, 2, ',', '.') }}</p>
+            </div>
+
+        </div>
+
+        <!-- Ringkasan Status Work Order -->
+        <div class="cards">
+
+            <div class="card">
+                <h3>Work Order Menunggu</h3>
+                <p class="status-menunggu">
+                    {{ $totalWorkOrderMenunggu }}
+                </p>
+            </div>
+
+            <div class="card">
+                <h3>Work Order Disetujui</h3>
+                <p class="status-disetujui">
+                    {{ $totalWorkOrderDisetujui }}
+                </p>
+            </div>
+
+            <div class="card">
+                <h3>Work Order Ditolak</h3>
+                <p class="status-ditolak">
+                    {{ $totalWorkOrderDitolak }}
+                </p>
+            </div>
+
         </div>
 
         <!-- Peringatan Stok -->
@@ -282,19 +355,108 @@
             @endif
         </div>
 
+        <!-- Grafik Stok Bahan Baku -->
+        <div class="section">
+            <h2>Grafik Persediaan Bahan Baku</h2>
+
+            @php
+                $maksStokBahan = $stokBahanBaku->max('stok_tersedia') ?? 0;
+            @endphp
+
+            @if ($stokBahanBaku->count() > 0)
+
+                @foreach ($stokBahanBaku as $material)
+
+                    @php
+                        $persenStok = $maksStokBahan > 0
+                            ? ($material->stok_tersedia / $maksStokBahan) * 100
+                            : 0;
+                    @endphp
+
+                    <div class="stock-chart-item">
+
+                        <div class="stock-chart-label">
+                            <strong>{{ $material->nama_bahan }}</strong>
+
+                            <span class="stock-value">
+                                {{ number_format($material->stok_tersedia, 2, ',', '.') }}
+                                {{ $material->unit->simbol ?? '' }}
+                            </span>
+                        </div>
+
+                        <div class="chart-track">
+                            <div class="chart-bar stock-material"
+                                 style="width: {{ $persenStok }}%;">
+                            </div>
+                        </div>
+
+                    </div>
+
+                @endforeach
+
+            @else
+
+                <p class="empty">Belum ada data bahan baku.</p>
+
+            @endif
+        </div>
+
+        <!-- Grafik Stok Produk Jadi -->
+        <div class="section">
+            <h2>Grafik Persediaan Produk Jadi</h2>
+
+            @php
+                $maksStokProduk = $stokProdukJadi->max('stok_tersedia') ?? 0;
+            @endphp
+
+            @if ($stokProdukJadi->count() > 0)
+
+                @foreach ($stokProdukJadi as $product)
+
+                    @php
+                        $persenStok = $maksStokProduk > 0
+                            ? ($product->stok_tersedia / $maksStokProduk) * 100
+                            : 0;
+                    @endphp
+
+                    <div class="stock-chart-item">
+
+                        <div class="stock-chart-label">
+                            <strong>{{ $product->nama_produk }}</strong>
+
+                            <span class="stock-value">
+                                {{ number_format($product->stok_tersedia, 2, ',', '.') }}
+                            </span>
+                        </div>
+
+                        <div class="chart-track">
+                            <div class="chart-bar stock-product"
+                                 style="width: {{ $persenStok }}%;">
+                            </div>
+                        </div>
+
+                    </div>
+
+                @endforeach
+
+            @else
+
+                <p class="empty">Belum ada data produk jadi.</p>
+
+            @endif
+        </div>
+
         <!-- Grafik Hasil Produksi -->
         <div class="section">
             <h2>Grafik Hasil Produksi</h2>
 
             @php
-                $totalGrafik = $totalProduksiDisetujui + $totalRejectDisetujui;
-
-                $persenProduksi = $totalGrafik > 0
-                    ? ($totalProduksiDisetujui / $totalGrafik) * 100
+                $persenProdukBaik = $totalProduksiDisetujui > 0
+                    ? ($totalProdukBaik / $totalProduksiDisetujui) * 100
                     : 0;
 
-                $persenReject = $totalGrafik > 0
-                    ? ($totalRejectDisetujui / $totalGrafik) * 100
+                $persenReject = $totalProduksiDisetujui > 0
+                    ? ($totalRejectDisetujui / $totalProduksiDisetujui) * 100
                     : 0;
             @endphp
 
@@ -302,24 +464,24 @@
 
                 <div class="chart-item">
                     <p style="margin-bottom: 10px;">
-                        <strong>Total Produksi Disetujui</strong>
+                        <strong>Produk Baik</strong>
                     </p>
 
                     <div class="chart-track">
                         <div class="chart-bar"
-                             style="background: #2563eb; width: {{ $persenProduksi }}%;">
+                             style="background: #16a34a; width: {{ $persenProdukBaik }}%;">
                         </div>
                     </div>
 
                     <p style="margin-top: 10px;">
-                        {{ number_format($totalProduksiDisetujui, 2, ',', '.') }} unit
-                        ({{ number_format($persenProduksi, 1, ',', '.') }}%)
+                        {{ number_format($totalProdukBaik, 2, ',', '.') }} unit
+                        ({{ number_format($persenProdukBaik, 1, ',', '.') }}%)
                     </p>
                 </div>
 
                 <div class="chart-item">
                     <p style="margin-bottom: 10px;">
-                        <strong>Total Barang Reject</strong>
+                        <strong>Barang Reject</strong>
                     </p>
 
                     <div class="chart-track">
@@ -336,7 +498,7 @@
 
             </div>
 
-            @if ($totalGrafik == 0)
+            @if ($totalProduksiDisetujui == 0)
                 <p class="empty" style="margin-top: 15px;">
                     Belum ada hasil produksi yang disetujui.
                 </p>
@@ -389,5 +551,4 @@
     </div>
 
 </body>
-
 </html>

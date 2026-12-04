@@ -17,7 +17,7 @@ class MaterialUsageController extends Controller
         $materialUsages = MaterialUsage::with([
             'workOrder',
             'rawMaterial'
-        ])->get();
+        ])->latest()->get();
 
         return view('material_usages.index', compact('materialUsages'));
     }
@@ -38,33 +38,36 @@ class MaterialUsageController extends Controller
         $request->validate([
             'work_order_id' => 'required|exists:work_orders,id',
             'raw_material_id' => 'required|exists:raw_materials,id',
-            'jumlah_digunakan' => 'required|numeric|min:0.01',
+            'jumlah_digunakan' => 'required|numeric|gt:0',
         ]);
 
         DB::transaction(function () use ($request) {
 
-            $workOrder = WorkOrder::findOrFail($request->work_order_id);
+            // Mengunci Work Order dan memeriksa statusnya
+            $workOrder = WorkOrder::where('id', $request->work_order_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($workOrder->status != 'disetujui') {
+            if ($workOrder->status !== 'disetujui') {
                 throw ValidationException::withMessages([
                     'work_order_id' => 'Work Order belum disetujui.'
                 ]);
             }
 
-            // Mengunci data bahan baku selama proses pencatatan
-            RawMaterial::where('id', $request->raw_material_id)
+            // Mengunci bahan baku
+            $rawMaterial = RawMaterial::where('id', $request->raw_material_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             // Menghitung stok bahan baku
             $masuk = InventoryTransaction::where(
                 'raw_material_id',
-                $request->raw_material_id
+                $rawMaterial->id
             )->where('jenis_transaksi', 'masuk')->sum('jumlah');
 
             $keluar = InventoryTransaction::where(
                 'raw_material_id',
-                $request->raw_material_id
+                $rawMaterial->id
             )->where('jenis_transaksi', 'keluar')->sum('jumlah');
 
             $stokTersedia = $masuk - $keluar;
@@ -78,47 +81,63 @@ class MaterialUsageController extends Controller
                 ]);
             }
 
-            // Menyimpan data pemakaian
+            // Menyimpan pemakaian bahan baku
             $materialUsage = MaterialUsage::create([
-                'work_order_id' => $request->work_order_id,
-                'raw_material_id' => $request->raw_material_id,
+                'work_order_id' => $workOrder->id,
+                'raw_material_id' => $rawMaterial->id,
                 'jumlah_digunakan' => $request->jumlah_digunakan,
             ]);
 
-            // Mencatat barang keluar secara otomatis
+            // Mencatat transaksi barang keluar
             InventoryTransaction::create([
-                'raw_material_id' => $request->raw_material_id,
+                'raw_material_id' => $rawMaterial->id,
                 'product_id' => null,
                 'jenis_transaksi' => 'keluar',
                 'jumlah' => $request->jumlah_digunakan,
                 'tanggal_transaksi' => now()->toDateString(),
                 'keterangan' => 'Pemakaian bahan baku (PEMAKAIAN_ID:'
-                    . $materialUsage->id . ') - WO: ' . $workOrder->nomor_wo,
+                    . $materialUsage->id . ') - WO: '
+                    . $workOrder->nomor_wo,
             ]);
         });
 
         return redirect()->route('material-usages.index')
-            ->with('success', 'Pemakaian bahan baku berhasil ditambahkan dan stok otomatis berkurang.');
+            ->with(
+                'success',
+                'Pemakaian bahan baku berhasil ditambahkan dan stok otomatis berkurang.'
+            );
     }
 
     public function destroy($id)
     {
         DB::transaction(function () use ($id) {
 
-            $materialUsage = MaterialUsage::findOrFail($id);
+            $materialUsage = MaterialUsage::with('workOrder')
+                ->findOrFail($id);
+
+            // Mengunci bahan baku
+            RawMaterial::where('id', $materialUsage->raw_material_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $kodeTransaksi = 'Pemakaian bahan baku (PEMAKAIAN_ID:'
                 . $materialUsage->id . ') - WO: '
                 . $materialUsage->workOrder->nomor_wo;
 
-            // Mencari transaksi keluar yang dibuat oleh pemakaian ini
+            // Mencari transaksi keluar milik pemakaian ini
             $transaksi = InventoryTransaction::where(
+                'raw_material_id',
+                $materialUsage->raw_material_id
+            )->where(
+                'jenis_transaksi',
+                'keluar'
+            )->where(
                 'keterangan',
                 $kodeTransaksi
             )->first();
 
+            // Mengembalikan stok jika transaksi ditemukan
             if ($transaksi) {
-                // Mengembalikan stok melalui transaksi masuk
                 InventoryTransaction::create([
                     'raw_material_id' => $materialUsage->raw_material_id,
                     'product_id' => null,
@@ -130,11 +149,14 @@ class MaterialUsageController extends Controller
                 ]);
             }
 
-            // Menghapus data pemakaian
+            // Menghapus data pemakaian tanpa menghapus riwayat transaksi
             $materialUsage->delete();
         });
 
         return redirect()->route('material-usages.index')
-            ->with('success', 'Data pemakaian dihapus. Jika sebelumnya tercatat di persediaan, stok telah dikembalikan.');
+            ->with(
+                'success',
+                'Data pemakaian dihapus dan stok bahan baku dikembalikan.'
+            );
     }
 }

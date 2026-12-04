@@ -67,10 +67,25 @@
             margin-top: 0;
         }
 
+        h1 {
+            margin-bottom: 8px;
+        }
+
         h3 {
             color: #334155;
             margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #6b7280;
             margin-bottom: 20px;
+        }
+
+        .total {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 18px;
         }
 
         .filter {
@@ -78,13 +93,14 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-top: 10px;
         }
 
         select {
             padding: 9px 12px;
             border: 1px solid #cbd5e1;
             border-radius: 5px;
+            background: white;
         }
 
         button, .btn {
@@ -102,13 +118,21 @@
             background: #2563eb;
         }
 
+        .btn-filter:hover {
+            background: #1d4ed8;
+        }
+
         .btn-reset {
             background: #64748b;
         }
 
         .btn-pdf {
             background: #dc3545;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
+        }
+
+        .btn-pdf:hover {
+            background: #b91c1c;
         }
 
         .table-wrapper {
@@ -125,6 +149,7 @@
             border: 1px solid #e5e7eb;
             padding: 12px;
             text-align: center;
+            font-size: 14px;
         }
 
         th {
@@ -157,6 +182,11 @@
         .ditolak {
             background: #fee2e2;
             color: #991b1b;
+        }
+
+        .empty {
+            color: #6b7280;
+            padding: 25px;
         }
 
         @media (max-width: 768px) {
@@ -198,19 +228,24 @@
 
         <div class="container">
             <h1>Laporan Produksi</h1>
+            <p class="subtitle">
+                Laporan hasil produksi dan perhitungan biaya produksi.
+            </p>
 
             <a href="{{ route('production-reports.pdf', request()->query()) }}"
                class="btn btn-pdf">
                 Download PDF
             </a>
 
+            <h3>Filter Laporan</h3>
+
             <form action="{{ route('production-reports.index') }}"
                   method="GET"
                   class="filter">
 
-                <label>Filter Status:</label>
+                <label for="status">Filter Status:</label>
 
-                <select name="status">
+                <select name="status" id="status">
                     <option value="">Semua Status</option>
 
                     <option value="menunggu" {{ request('status') == 'menunggu' ? 'selected' : '' }}>
@@ -240,6 +275,11 @@
         <div class="container">
             <h3>A. Laporan Hasil Produksi</h3>
 
+            <p class="total">
+                Total data hasil produksi:
+                <strong>{{ $productionResults->count() }}</strong>
+            </p>
+
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -260,9 +300,9 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $result->workOrder->nomor_wo }}</td>
                                 <td>{{ $result->workOrder->product->nama_produk }}</td>
-                                <td>{{ $result->workOrder->target_produksi }}</td>
-                                <td>{{ $result->jumlah_produksi }}</td>
-                                <td>{{ $result->jumlah_reject }}</td>
+                                <td>{{ number_format($result->workOrder->target_produksi, 2, ',', '.') }}</td>
+                                <td>{{ number_format($result->jumlah_produksi, 2, ',', '.') }}</td>
+                                <td>{{ number_format($result->jumlah_reject, 2, ',', '.') }}</td>
                                 <td>
                                     <span class="status {{ $result->status }}">
                                         {{ ucfirst($result->status) }}
@@ -271,7 +311,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7">
+                                <td colspan="7" class="empty">
                                     Belum ada laporan produksi.
                                 </td>
                             </tr>
@@ -283,6 +323,11 @@
 
         <div class="container">
             <h3>B. Laporan Biaya Produksi Aktif</h3>
+
+            <p class="total">
+                Total perhitungan biaya aktif:
+                <strong>{{ $productionCosts->count() }}</strong>
+            </p>
 
             <div class="table-wrapper">
                 <table>
@@ -308,12 +353,12 @@
                                 <td>Rp {{ number_format($cost->biaya_bahan_baku, 0, ',', '.') }}</td>
                                 <td>Rp {{ number_format($cost->biaya_tenaga_kerja, 0, ',', '.') }}</td>
                                 <td>Rp {{ number_format($cost->biaya_overhead, 0, ',', '.') }}</td>
-                                <td>Rp {{ number_format($cost->total_biaya, 0, ',', '.') }}</td>
+                                <td><strong>Rp {{ number_format($cost->total_biaya, 0, ',', '.') }}</strong></td>
                                 <td>Rp {{ number_format($cost->biaya_per_unit, 0, ',', '.') }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8">
+                                <td colspan="8" class="empty">
                                     Belum ada perhitungan biaya produksi aktif.
                                 </td>
                             </tr>

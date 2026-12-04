@@ -70,9 +70,24 @@
             overflow-x: auto;
         }
 
-        .content h2 {
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
             margin-bottom: 20px;
+        }
+
+        .content h2 {
             font-size: 20px;
+            color: #263654;
+        }
+
+        .total {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: 7px;
         }
 
         .btn {
@@ -94,7 +109,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
+            min-width: 600px;
         }
 
         th, td {
@@ -109,13 +124,13 @@
         }
 
         .btn-edit {
+            display: inline-block;
             background: #f59e0b;
             color: white;
             padding: 7px 11px;
-            border: none;
             border-radius: 5px;
             text-decoration: none;
-            cursor: pointer;
+            font-size: 13px;
         }
 
         .btn-delete {
@@ -125,6 +140,7 @@
             border: none;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 13px;
         }
 
         .success {
@@ -135,14 +151,35 @@
             margin-bottom: 15px;
         }
 
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
         @media (max-width: 768px) {
             .sidebar {
-                width: 190px;
+                position: relative;
+                width: 100%;
+                height: auto;
+                max-height: 300px;
             }
 
             .main {
-                margin-left: 190px;
+                margin-left: 0;
                 padding: 15px;
+            }
+
+            .content {
+                padding: 18px;
             }
         }
     </style>
@@ -175,7 +212,18 @@
 
         <div class="content">
 
-            <h2>Daftar Kategori Bahan Baku</h2>
+            <div class="content-header">
+                <div>
+                    <h2>Daftar Kategori Bahan Baku</h2>
+                    <p class="total">
+                        Total kategori: {{ $categories->count() }}
+                    </p>
+                </div>
+
+                <a href="{{ route('categories.create') }}" class="btn">
+                    + Tambah Kategori
+                </a>
+            </div>
 
             @if(session('success'))
                 <div class="success">
@@ -183,9 +231,19 @@
                 </div>
             @endif
 
-            <a href="{{ route('categories.create') }}" class="btn">
-                + Tambah Kategori
-            </a>
+            @if(session('error'))
+                <div class="error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
 
             <table>
                 <thead>
@@ -202,7 +260,7 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ $category->nama_kategori }}</td>
-                            <td>{{ $category->keterangan }}</td>
+                            <td>{{ $category->keterangan ?: '-' }}</td>
                             <td>
                                 <a href="{{ route('categories.edit', $category->id) }}"
                                    class="btn-edit">
@@ -225,7 +283,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" style="text-align:center;">
+                            <td colspan="4" class="empty">
                                 Belum ada data kategori.
                             </td>
                         </tr>

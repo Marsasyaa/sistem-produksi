@@ -67,9 +67,18 @@
             margin-top: 0;
         }
 
+        h1 {
+            margin-bottom: 8px;
+        }
+
         h3 {
             color: #334155;
             margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .subtitle {
+            color: #6b7280;
             margin-bottom: 20px;
         }
 
@@ -83,12 +92,24 @@
             margin-bottom: 20px;
         }
 
-        .success {
-            background: #d1fae5;
-            color: #065f46;
+        .btn-tambah:hover {
+            background: #1d4ed8;
+        }
+
+        .success, .error {
             padding: 12px;
             border-radius: 6px;
             margin-bottom: 20px;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
         .table-wrapper {
@@ -105,6 +126,7 @@
             border: 1px solid #e5e7eb;
             padding: 12px;
             text-align: center;
+            font-size: 14px;
         }
 
         th {
@@ -114,6 +136,21 @@
 
         tr:nth-child(even) {
             background: #f9fafb;
+        }
+
+        .empty {
+            color: #6b7280;
+            padding: 20px;
+        }
+
+        .masuk {
+            color: #065f46;
+            font-weight: bold;
+        }
+
+        .keluar {
+            color: #991b1b;
+            font-weight: bold;
         }
 
         @media (max-width: 768px) {
@@ -155,16 +192,31 @@
 
         <div class="container">
             <h1>Persediaan Barang</h1>
-
-            <a href="{{ route('inventory.create') }}" class="btn-tambah">
-                + Tambah Transaksi
-            </a>
+            <p class="subtitle">Informasi stok bahan baku dan produk jadi.</p>
 
             @if(session('success'))
                 <div class="success">
                     {{ session('success') }}
                 </div>
             @endif
+
+            @if(session('error'))
+                <div class="error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            <a href="{{ route('inventory.create') }}" class="btn-tambah">
+                + Tambah Transaksi
+            </a>
 
             <h3>Stok Bahan Baku</h3>
 
@@ -191,7 +243,9 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5">Belum ada data bahan baku.</td>
+                                <td colspan="5" class="empty">
+                                    Belum ada data bahan baku.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -225,7 +279,9 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5">Belum ada data produk jadi.</td>
+                                <td colspan="5" class="empty">
+                                    Belum ada data produk jadi.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -257,13 +313,19 @@
                                 <td>
                                     {{ $transaction->rawMaterial->nama_bahan ?? $transaction->product->nama_produk ?? '-' }}
                                 </td>
-                                <td>{{ ucfirst($transaction->jenis_transaksi) }}</td>
+                                <td>
+                                    <span class="{{ $transaction->jenis_transaksi }}">
+                                        {{ ucfirst($transaction->jenis_transaksi) }}
+                                    </span>
+                                </td>
                                 <td>{{ number_format($transaction->jumlah, 2, ',', '.') }}</td>
                                 <td>{{ $transaction->keterangan ?? '-' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6">Belum ada transaksi persediaan.</td>
+                                <td colspan="6" class="empty">
+                                    Belum ada transaksi persediaan.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>

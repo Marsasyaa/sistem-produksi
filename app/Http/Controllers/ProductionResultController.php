@@ -14,16 +14,19 @@ class ProductionResultController extends Controller
 {
     public function index()
     {
-        $productionResults = ProductionResult::with('workOrder.product')->get();
+        $productionResults = ProductionResult::with('workOrder.product')
+            ->latest()
+            ->get();
 
         return view('production_results.index', compact('productionResults'));
     }
 
     public function create()
     {
-        $workOrders = WorkOrder::where('status', 'disetujui')
-            ->orWhere('status', 'diproses')
-            ->get();
+        $workOrders = WorkOrder::whereIn('status', [
+            'disetujui',
+            'diproses'
+        ])->get();
 
         return view('production_results.create', compact('workOrders'));
     }
@@ -32,10 +35,18 @@ class ProductionResultController extends Controller
     {
         $request->validate([
             'work_order_id' => 'required|exists:work_orders,id',
-            'jumlah_produksi' => 'required|numeric|min:0',
+            'jumlah_produksi' => 'required|numeric|gt:0',
             'jumlah_reject' => 'required|numeric|min:0|lte:jumlah_produksi',
             'catatan' => 'nullable|string',
         ]);
+
+        $workOrder = WorkOrder::findOrFail($request->work_order_id);
+
+        if (!in_array($workOrder->status, ['disetujui', 'diproses'])) {
+            throw ValidationException::withMessages([
+                'work_order_id' => 'Work Order tidak dapat menerima hasil produksi.'
+            ]);
+        }
 
         ProductionResult::create([
             'work_order_id' => $request->work_order_id,
@@ -53,7 +64,9 @@ class ProductionResultController extends Controller
     {
         DB::transaction(function () use ($id) {
 
-            $productionResult = ProductionResult::findOrFail($id);
+            $productionResult = ProductionResult::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($productionResult->status !== 'menunggu') {
                 throw ValidationException::withMessages([
@@ -65,7 +78,12 @@ class ProductionResultController extends Controller
                 $productionResult->work_order_id
             );
 
-            // Mengunci data produk selama proses persetujuan
+            if (!in_array($workOrder->status, ['disetujui', 'diproses'])) {
+                throw ValidationException::withMessages([
+                    'status' => 'Work Order tidak dapat diproses.'
+                ]);
+            }
+
             $product = Product::where('id', $workOrder->product_id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -74,12 +92,12 @@ class ProductionResultController extends Controller
             $jumlahBaik = $productionResult->jumlah_produksi
                 - $productionResult->jumlah_reject;
 
-            // Mengubah status hasil produksi
+            // Mengubah status menjadi disetujui
             $productionResult->update([
                 'status' => 'disetujui',
             ]);
 
-            // Produk baik otomatis masuk ke persediaan
+            // Menambahkan produk baik ke persediaan
             if ($jumlahBaik > 0) {
                 InventoryTransaction::create([
                     'raw_material_id' => null,
@@ -100,26 +118,34 @@ class ProductionResultController extends Controller
 
     public function reject($id)
     {
-        $productionResult = ProductionResult::findOrFail($id);
+        DB::transaction(function () use ($id) {
 
-        if ($productionResult->status !== 'menunggu') {
-            return redirect()->route('production-results.index')
-                ->with('error', 'Hasil produksi sudah diproses.');
-        }
+            $productionResult = ProductionResult::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $productionResult->update([
-            'status' => 'ditolak',
-        ]);
+            if ($productionResult->status !== 'menunggu') {
+                throw ValidationException::withMessages([
+                    'status' => 'Hasil produksi sudah diproses.'
+                ]);
+            }
+
+            $productionResult->update([
+                'status' => 'ditolak',
+            ]);
+        });
 
         return redirect()->route('production-results.index')
-            ->with('success', 'Hasil produksi berhasil ditolak.');
+            ->with('success', 'Hasil produksi berhasil ditolak. Stok tidak berubah.');
     }
 
     public function destroy($id)
     {
         DB::transaction(function () use ($id) {
 
-            $productionResult = ProductionResult::findOrFail($id);
+            $productionResult = ProductionResult::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $workOrder = WorkOrder::findOrFail(
                 $productionResult->work_order_id
@@ -129,8 +155,14 @@ class ProductionResultController extends Controller
                 . $productionResult->id . ') - WO: '
                 . $workOrder->nomor_wo;
 
-            // Mencari transaksi stok yang dibuat saat persetujuan
+            // Mencari transaksi masuk milik hasil produksi ini
             $transaksi = InventoryTransaction::where(
+                'product_id',
+                $workOrder->product_id
+            )->where(
+                'jenis_transaksi',
+                'masuk'
+            )->where(
                 'keterangan',
                 $kodeTransaksi
             )->first();
@@ -155,13 +187,14 @@ class ProductionResultController extends Controller
 
                 $stokTersedia = $masuk - $keluar;
 
+                // Tidak boleh menghapus jika produk sudah terpakai
                 if ($transaksi->jumlah > $stokTersedia) {
                     throw ValidationException::withMessages([
                         'stok' => 'Data tidak dapat dihapus karena stok produk sudah terpakai.'
                     ]);
                 }
 
-                // Mencatat pembatalan stok produk jadi
+                // Membuat transaksi pembalik
                 InventoryTransaction::create([
                     'raw_material_id' => null,
                     'product_id' => $product->id,
@@ -173,6 +206,7 @@ class ProductionResultController extends Controller
                 ]);
             }
 
+            // Menghapus data hasil produksi tanpa menghapus riwayat transaksi
             $productionResult->delete();
         });
 

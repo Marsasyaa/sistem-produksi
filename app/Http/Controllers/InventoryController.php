@@ -6,12 +6,14 @@ use App\Models\InventoryTransaction;
 use App\Models\RawMaterial;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventoryController extends Controller
 {
     public function index()
     {
-        // Mengambil semua bahan baku
+        // Mengambil semua bahan baku dan menghitung stok tersedia
         $rawMaterials = RawMaterial::all();
 
         foreach ($rawMaterials as $material) {
@@ -26,7 +28,7 @@ class InventoryController extends Controller
             $material->stok_tersedia = $masuk - $keluar;
         }
 
-        // Mengambil semua produk jadi
+        // Mengambil semua produk jadi dan menghitung stok tersedia
         $products = Product::all();
 
         foreach ($products as $product) {
@@ -86,46 +88,60 @@ class InventoryController extends Controller
             ])->withInput();
         }
 
-        // Menghitung stok berdasarkan barang yang dipilih
-        if ($request->raw_material_id) {
-            $masuk = InventoryTransaction::where('raw_material_id', $request->raw_material_id)
+        DB::transaction(function () use ($request) {
+
+            // Mengunci data barang agar pengecekan stok lebih aman
+            if ($request->raw_material_id) {
+                $barang = RawMaterial::where('id', $request->raw_material_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $query = InventoryTransaction::where(
+                    'raw_material_id',
+                    $barang->id
+                );
+            } else {
+                $barang = Product::where('id', $request->product_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $query = InventoryTransaction::where(
+                    'product_id',
+                    $barang->id
+                );
+            }
+
+            // Menghitung stok terbaru
+            $masuk = (clone $query)
                 ->where('jenis_transaksi', 'masuk')
                 ->sum('jumlah');
 
-            $keluar = InventoryTransaction::where('raw_material_id', $request->raw_material_id)
+            $keluar = (clone $query)
                 ->where('jenis_transaksi', 'keluar')
                 ->sum('jumlah');
-        } else {
-            $masuk = InventoryTransaction::where('product_id', $request->product_id)
-                ->where('jenis_transaksi', 'masuk')
-                ->sum('jumlah');
 
-            $keluar = InventoryTransaction::where('product_id', $request->product_id)
-                ->where('jenis_transaksi', 'keluar')
-                ->sum('jumlah');
-        }
+            $stokTersedia = $masuk - $keluar;
 
-        $stokTersedia = $masuk - $keluar;
+            // Memastikan stok mencukupi sebelum barang keluar
+            if (
+                $request->jenis_transaksi === 'keluar' &&
+                $request->jumlah > $stokTersedia
+            ) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Stok tidak mencukupi. Stok tersedia: ' . $stokTersedia
+                ]);
+            }
 
-        // Memastikan stok mencukupi sebelum barang keluar
-        if (
-            $request->jenis_transaksi == 'keluar' &&
-            $request->jumlah > $stokTersedia
-        ) {
-            return back()->withErrors([
-                'jumlah' => 'Stok tidak mencukupi. Stok tersedia: ' . $stokTersedia
-            ])->withInput();
-        }
-
-        // Menyimpan transaksi
-        InventoryTransaction::create([
-            'raw_material_id' => $request->raw_material_id,
-            'product_id' => $request->product_id,
-            'jenis_transaksi' => $request->jenis_transaksi,
-            'jumlah' => $request->jumlah,
-            'tanggal_transaksi' => $request->tanggal_transaksi,
-            'keterangan' => $request->keterangan,
-        ]);
+            // Menyimpan transaksi persediaan
+            InventoryTransaction::create([
+                'raw_material_id' => $request->raw_material_id,
+                'product_id' => $request->product_id,
+                'jenis_transaksi' => $request->jenis_transaksi,
+                'jumlah' => $request->jumlah,
+                'tanggal_transaksi' => $request->tanggal_transaksi,
+                'keterangan' => $request->keterangan,
+            ]);
+        });
 
         return redirect()->route('inventory.index')
             ->with('success', 'Transaksi persediaan berhasil ditambahkan.');

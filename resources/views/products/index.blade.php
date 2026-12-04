@@ -71,8 +71,15 @@
         }
 
         .content h2 {
-            margin-bottom: 20px;
+            margin-bottom: 10px;
             font-size: 20px;
+            color: #263654;
+        }
+
+        .total {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 20px;
         }
 
         .btn {
@@ -107,14 +114,21 @@
         th {
             background: #f8fafc;
             color: #263654;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
         }
 
         .btn-edit {
+            display: inline-block;
             background: #f59e0b;
             color: white;
             padding: 7px 11px;
             border-radius: 5px;
             text-decoration: none;
+            font-size: 13px;
         }
 
         .btn-delete {
@@ -124,6 +138,15 @@
             border: none;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-edit:hover {
+            background: #d97706;
+        }
+
+        .btn-delete:hover {
+            background: #b91c1c;
         }
 
         .success {
@@ -134,14 +157,51 @@
             margin-bottom: 15px;
         }
 
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .aksi {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .aksi form {
+            margin: 0;
+        }
+
+        .kosong {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
         @media (max-width: 768px) {
             .sidebar {
                 width: 190px;
             }
 
+            .sidebar a {
+                padding: 12px 18px;
+                font-size: 14px;
+            }
+
             .main {
                 margin-left: 190px;
                 padding: 15px;
+            }
+
+            .content {
+                padding: 18px;
+            }
+
+            .header h1 {
+                font-size: 21px;
             }
         }
     </style>
@@ -176,9 +236,29 @@
 
             <h2>Daftar Produk Jadi</h2>
 
+            <p class="total">
+                Total produk: {{ $products->count() }}
+            </p>
+
             @if(session('success'))
                 <div class="success">
                     {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    <ul style="margin-left: 20px;">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
@@ -205,30 +285,31 @@
                             <td>{{ $product->kode_produk }}</td>
                             <td>{{ $product->nama_produk }}</td>
                             <td>{{ $product->unit->simbol ?? '-' }}</td>
-                            <td>{{ $product->deskripsi }}</td>
+                            <td>{{ $product->deskripsi ?? '-' }}</td>
                             <td>
-                                <a href="{{ route('products.edit', $product->id) }}"
-                                   class="btn-edit">
-                                    Edit
-                                </a>
+                                <div class="aksi">
+                                    <a href="{{ route('products.edit', $product->id) }}"
+                                       class="btn-edit">
+                                        Edit
+                                    </a>
 
-                                <form action="{{ route('products.destroy', $product->id) }}"
-                                      method="POST"
-                                      style="display:inline;">
-                                    @csrf
-                                    @method('DELETE')
+                                    <form action="{{ route('products.destroy', $product->id) }}"
+                                          method="POST">
+                                        @csrf
+                                        @method('DELETE')
 
-                                    <button type="submit"
-                                            class="btn-delete"
-                                            onclick="return confirm('Yakin ingin menghapus produk ini?')">
-                                        Hapus
-                                    </button>
-                                </form>
+                                        <button type="submit"
+                                                class="btn-delete"
+                                                onclick="return confirm('Yakin ingin menghapus produk ini?')">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" style="text-align:center;">
+                            <td colspan="6" class="kosong">
                                 Belum ada data produk.
                             </td>
                         </tr>

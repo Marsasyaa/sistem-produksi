@@ -3,17 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Data BOM - Sistem Admin Barang Produksi</title>
+    <title>Data BOM - Sistem Produksi</title>
 
     <style>
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
+            font-family: Arial, sans-serif;
         }
 
         body {
-            margin: 0;
-            font-family: Arial, sans-serif;
             background: #f4f6fb;
+            color: #333;
         }
 
         .sidebar {
@@ -24,24 +26,20 @@
             position: fixed;
             top: 0;
             left: 0;
-            padding: 25px 15px;
             overflow-y: auto;
         }
 
         .sidebar h2 {
-            font-size: 20px;
-            text-align: center;
-            margin-bottom: 30px;
+            padding: 25px 20px;
+            font-size: 21px;
         }
 
         .sidebar a {
             display: block;
+            padding: 14px 25px;
             color: white;
             text-decoration: none;
-            padding: 13px 15px;
-            margin-bottom: 5px;
-            border-radius: 6px;
-            font-size: 14px;
+            font-size: 15px;
         }
 
         .sidebar a:hover,
@@ -52,25 +50,35 @@
         .main {
             margin-left: 250px;
             padding: 30px;
+            min-height: 100vh;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 25px;
+            color: #263654;
         }
 
         .content {
             background: white;
             padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            overflow-x: auto;
         }
 
-        h1 {
-            color: #192957;
-            margin-top: 0;
+        .content h2 {
+            margin-bottom: 10px;
+            font-size: 20px;
+            color: #263654;
         }
 
-        .success {
-            background: #d1fae5;
-            color: #065f46;
-            padding: 12px;
-            border-radius: 6px;
+        .total {
+            color: #64748b;
+            font-size: 14px;
             margin-bottom: 20px;
         }
 
@@ -79,52 +87,106 @@
             background: #2563eb;
             color: white;
             text-decoration: none;
-            padding: 10px 15px;
+            padding: 10px 16px;
             border-radius: 6px;
-            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .btn-tambah:hover {
+            background: #1d4ed8;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
+            margin-top: 20px;
+            min-width: 700px;
         }
 
         th, td {
-            border: 1px solid #e5e7eb;
-            padding: 12px;
+            padding: 13px 12px;
             text-align: left;
+            border-bottom: 1px solid #e5e7eb;
         }
 
         th {
-            background: #192957;
-            color: white;
+            background: #f8fafc;
+            color: #263654;
+            white-space: nowrap;
         }
 
-        tr:nth-child(even) {
-            background: #f9fafb;
+        tbody tr:hover {
+            background: #f8fafc;
         }
 
         .btn-edit {
+            display: inline-block;
             background: #f59e0b;
             color: white;
-            padding: 7px 10px;
+            padding: 7px 11px;
             text-decoration: none;
             border-radius: 5px;
-            border: none;
+            font-size: 13px;
         }
 
         .btn-hapus {
             background: #dc2626;
             color: white;
-            padding: 7px 10px;
+            padding: 7px 11px;
             border: none;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-edit:hover {
+            background: #d97706;
+        }
+
+        .btn-hapus:hover {
+            background: #b91c1c;
+        }
+
+        .aksi {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .aksi form {
+            margin: 0;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .kosong {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
         }
 
         @media (max-width: 768px) {
             .sidebar {
                 width: 190px;
+            }
+
+            .sidebar a {
+                padding: 12px 18px;
+                font-size: 14px;
             }
 
             .main {
@@ -133,11 +195,16 @@
             }
 
             .content {
-                overflow-x: auto;
+                padding: 18px;
+            }
+
+            .header h1 {
+                font-size: 21px;
             }
         }
     </style>
 </head>
+
 <body>
 
     <div class="sidebar">
@@ -158,13 +225,38 @@
     </div>
 
     <div class="main">
+
+        <div class="header">
+            <h1>Data Bill of Materials (BOM)</h1>
+        </div>
+
         <div class="content">
 
-            <h1>Data Bill of Materials (BOM)</h1>
+            <h2>Daftar Bill of Materials</h2>
+
+            <p class="total">
+                Total data BOM: {{ $boms->count() }}
+            </p>
 
             @if(session('success'))
                 <div class="success">
                     {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="error">
+                    <ul style="margin-left: 20px;">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
@@ -187,32 +279,33 @@
                     @forelse($boms as $bom)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td>{{ $bom->product->nama_produk }}</td>
-                            <td>{{ $bom->rawMaterial->nama_bahan }}</td>
-                            <td>{{ $bom->jumlah_kebutuhan }}</td>
+                            <td>{{ $bom->product->nama_produk ?? '-' }}</td>
+                            <td>{{ $bom->rawMaterial->nama_bahan ?? '-' }}</td>
+                            <td>{{ number_format($bom->jumlah_kebutuhan, 2, ',', '.') }}</td>
                             <td>
-                                <a href="{{ route('boms.edit', $bom->id) }}"
-                                   class="btn-edit">
-                                    Edit
-                                </a>
+                                <div class="aksi">
+                                    <a href="{{ route('boms.edit', $bom->id) }}"
+                                       class="btn-edit">
+                                        Edit
+                                    </a>
 
-                                <form action="{{ route('boms.destroy', $bom->id) }}"
-                                      method="POST"
-                                      style="display:inline;">
-                                    @csrf
-                                    @method('DELETE')
+                                    <form action="{{ route('boms.destroy', $bom->id) }}"
+                                          method="POST">
+                                        @csrf
+                                        @method('DELETE')
 
-                                    <button type="submit"
-                                            class="btn-hapus"
-                                            onclick="return confirm('Yakin ingin menghapus data ini?')">
-                                        Hapus
-                                    </button>
-                                </form>
+                                        <button type="submit"
+                                                class="btn-hapus"
+                                                onclick="return confirm('Yakin ingin menghapus data BOM ini?')">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="text-align:center;">
+                            <td colspan="5" class="kosong">
                                 Belum ada data BOM.
                             </td>
                         </tr>
