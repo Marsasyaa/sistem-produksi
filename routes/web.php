@@ -10,11 +10,12 @@ use App\Http\Controllers\WorkOrderController;
 use App\Http\Controllers\MaterialUsageController;
 use App\Http\Controllers\ProductionResultController;
 use App\Http\Controllers\ProductionReportController;
+use App\Http\Controllers\ProductionCostController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\DashboardController;
 
 // Halaman utama
-Route::get('/', function () {
-    return view('dashboard');
-});
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
 // Route untuk mengelola kategori
 Route::resource('categories', CategoryController::class);
@@ -55,3 +56,9 @@ Route::get('/production-reports', [ProductionReportController::class, 'index'])
 
 Route::get('/production-reports/pdf', [ProductionReportController::class, 'exportPdf'])
     ->name('production-reports.pdf');
+
+Route::resource('production-costs', ProductionCostController::class)
+    ->only(['index', 'create', 'store']);
+
+Route::resource('inventory', InventoryController::class)
+    ->only(['index', 'create', 'store']);

@@ -19,4 +19,14 @@ class WorkOrder extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    public function productionResults()
+    {
+        return $this->hasMany(ProductionResult::class);
+    }
+
+    public function materialUsages()
+    {
+        return $this->hasMany(MaterialUsage::class);
+    }
 }

@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\ProductionResult;
 use App\Models\WorkOrder;
+use App\Models\Product;
+use App\Models\InventoryTransaction;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProductionResultController extends Controller
 {
@@ -29,7 +33,7 @@ class ProductionResultController extends Controller
         $request->validate([
             'work_order_id' => 'required|exists:work_orders,id',
             'jumlah_produksi' => 'required|numeric|min:0',
-            'jumlah_reject' => 'required|numeric|min:0',
+            'jumlah_reject' => 'required|numeric|min:0|lte:jumlah_produksi',
             'catatan' => 'nullable|string',
         ]);
 
@@ -47,19 +51,51 @@ class ProductionResultController extends Controller
 
     public function approve($id)
     {
-        $productionResult = ProductionResult::findOrFail($id);
+        DB::transaction(function () use ($id) {
 
-        if ($productionResult->status !== 'menunggu') {
-            return redirect()->route('production-results.index')
-                ->with('error', 'Hasil produksi sudah diproses.');
-        }
+            $productionResult = ProductionResult::findOrFail($id);
 
-        $productionResult->update([
-            'status' => 'disetujui',
-        ]);
+            if ($productionResult->status !== 'menunggu') {
+                throw ValidationException::withMessages([
+                    'status' => 'Hasil produksi sudah diproses.'
+                ]);
+            }
+
+            $workOrder = WorkOrder::findOrFail(
+                $productionResult->work_order_id
+            );
+
+            // Mengunci data produk selama proses persetujuan
+            $product = Product::where('id', $workOrder->product_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Menghitung jumlah produk yang layak masuk stok
+            $jumlahBaik = $productionResult->jumlah_produksi
+                - $productionResult->jumlah_reject;
+
+            // Mengubah status hasil produksi
+            $productionResult->update([
+                'status' => 'disetujui',
+            ]);
+
+            // Produk baik otomatis masuk ke persediaan
+            if ($jumlahBaik > 0) {
+                InventoryTransaction::create([
+                    'raw_material_id' => null,
+                    'product_id' => $product->id,
+                    'jenis_transaksi' => 'masuk',
+                    'jumlah' => $jumlahBaik,
+                    'tanggal_transaksi' => now()->toDateString(),
+                    'keterangan' => 'Hasil produksi disetujui (HASIL_PRODUKSI_ID:'
+                        . $productionResult->id . ') - WO: '
+                        . $workOrder->nomor_wo,
+                ]);
+            }
+        });
 
         return redirect()->route('production-results.index')
-            ->with('success', 'Hasil produksi berhasil disetujui.');
+            ->with('success', 'Hasil produksi disetujui dan stok produk jadi otomatis bertambah.');
     }
 
     public function reject($id)
@@ -81,10 +117,66 @@ class ProductionResultController extends Controller
 
     public function destroy($id)
     {
-        $productionResult = ProductionResult::findOrFail($id);
-        $productionResult->delete();
+        DB::transaction(function () use ($id) {
+
+            $productionResult = ProductionResult::findOrFail($id);
+
+            $workOrder = WorkOrder::findOrFail(
+                $productionResult->work_order_id
+            );
+
+            $kodeTransaksi = 'Hasil produksi disetujui (HASIL_PRODUKSI_ID:'
+                . $productionResult->id . ') - WO: '
+                . $workOrder->nomor_wo;
+
+            // Mencari transaksi stok yang dibuat saat persetujuan
+            $transaksi = InventoryTransaction::where(
+                'keterangan',
+                $kodeTransaksi
+            )->first();
+
+            if ($transaksi) {
+
+                $product = Product::where(
+                    'id',
+                    $workOrder->product_id
+                )->lockForUpdate()->firstOrFail();
+
+                // Menghitung stok produk jadi saat ini
+                $masuk = InventoryTransaction::where(
+                    'product_id',
+                    $product->id
+                )->where('jenis_transaksi', 'masuk')->sum('jumlah');
+
+                $keluar = InventoryTransaction::where(
+                    'product_id',
+                    $product->id
+                )->where('jenis_transaksi', 'keluar')->sum('jumlah');
+
+                $stokTersedia = $masuk - $keluar;
+
+                if ($transaksi->jumlah > $stokTersedia) {
+                    throw ValidationException::withMessages([
+                        'stok' => 'Data tidak dapat dihapus karena stok produk sudah terpakai.'
+                    ]);
+                }
+
+                // Mencatat pembatalan stok produk jadi
+                InventoryTransaction::create([
+                    'raw_material_id' => null,
+                    'product_id' => $product->id,
+                    'jenis_transaksi' => 'keluar',
+                    'jumlah' => $transaksi->jumlah,
+                    'tanggal_transaksi' => now()->toDateString(),
+                    'keterangan' => 'Pembatalan hasil produksi (HASIL_PRODUKSI_ID:'
+                        . $productionResult->id . ')',
+                ]);
+            }
+
+            $productionResult->delete();
+        });
 
         return redirect()->route('production-results.index')
-            ->with('success', 'Data hasil produksi berhasil dihapus.');
+            ->with('success', 'Data hasil produksi berhasil dihapus dan stok disesuaikan.');
     }
 }
