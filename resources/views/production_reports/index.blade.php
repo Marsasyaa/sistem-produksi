@@ -1,118 +1,329 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <title>Laporan Produksi</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Produksi - Sistem Produksi</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background: #192957;
+            color: white;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 25px 15px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 13px 15px;
+            margin-bottom: 5px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #304579;
+        }
+
+        .main {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        h1, h2 {
+            color: #192957;
+            margin-top: 0;
+        }
+
+        h3 {
+            color: #334155;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .filter {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        select {
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+        }
+
+        button, .btn {
+            display: inline-block;
+            padding: 9px 14px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-filter {
+            background: #2563eb;
+        }
+
+        .btn-reset {
+            background: #64748b;
+        }
+
+        .btn-pdf {
+            background: #dc3545;
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #e5e7eb;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #192957;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .menunggu {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .disetujui {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .ditolak {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 190px;
+            }
+
+            .main {
+                margin-left: 190px;
+                padding: 15px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
 </head>
 <body>
 
-    <h2>Laporan Produksi</h2>
+    <div class="sidebar">
+        <h2>Sistem Produksi</h2>
 
-    <a href="{{ url('/') }}">Kembali ke Dashboard</a>
-    <br><br>
+        <a href="/">Dashboard</a>
+        <a href="/categories">Kategori</a>
+        <a href="/units">Satuan</a>
+        <a href="/raw-materials">Bahan Baku</a>
+        <a href="/products">Produk</a>
+        <a href="/boms">Bill of Materials</a>
+        <a href="/work-orders">Work Order</a>
+        <a href="/material-usages">Penggunaan Bahan</a>
+        <a href="/production-results">Hasil Produksi</a>
+        <a href="/inventory">Persediaan</a>
+        <a href="/production-costs">Biaya Produksi</a>
+        <a href="/production-reports" class="active">Laporan Produksi</a>
+    </div>
 
-    <a href="{{ route('production-reports.pdf', request()->query()) }}"
-       style="display:inline-block; padding:8px 12px; background:#dc3545; color:white; text-decoration:none; border-radius:4px;">
-        Download PDF
-    </a>
+    <div class="main">
 
-    <br><br>
+        <div class="container">
+            <h1>Laporan Produksi</h1>
 
-    <form action="{{ route('production-reports.index') }}" method="GET">
-        <label>Filter Status:</label>
+            <a href="{{ route('production-reports.pdf', request()->query()) }}"
+               class="btn btn-pdf">
+                Download PDF
+            </a>
 
-        <select name="status">
-            <option value="">Semua Status</option>
+            <form action="{{ route('production-reports.index') }}"
+                  method="GET"
+                  class="filter">
 
-            <option value="menunggu" {{ request('status') == 'menunggu' ? 'selected' : '' }}>
-                Menunggu
-            </option>
+                <label>Filter Status:</label>
 
-            <option value="disetujui" {{ request('status') == 'disetujui' ? 'selected' : '' }}>
-                Disetujui
-            </option>
+                <select name="status">
+                    <option value="">Semua Status</option>
 
-            <option value="ditolak" {{ request('status') == 'ditolak' ? 'selected' : '' }}>
-                Ditolak
-            </option>
-        </select>
+                    <option value="menunggu" {{ request('status') == 'menunggu' ? 'selected' : '' }}>
+                        Menunggu
+                    </option>
 
-        <button type="submit">Filter</button>
-        <a href="{{ route('production-reports.index') }}">Reset</a>
-    </form>
+                    <option value="disetujui" {{ request('status') == 'disetujui' ? 'selected' : '' }}>
+                        Disetujui
+                    </option>
 
-    <br>
+                    <option value="ditolak" {{ request('status') == 'ditolak' ? 'selected' : '' }}>
+                        Ditolak
+                    </option>
+                </select>
 
-    <h3>A. Laporan Hasil Produksi</h3>
+                <button type="submit" class="btn-filter">
+                    Filter
+                </button>
 
-    <table border="1" cellpadding="10" cellspacing="0">
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Nomor WO</th>
-                <th>Produk</th>
-                <th>Target Produksi</th>
-                <th>Jumlah Produksi</th>
-                <th>Jumlah Reject</th>
-                <th>Status</th>
-            </tr>
-        </thead>
+                <a href="{{ route('production-reports.index') }}"
+                   class="btn btn-reset">
+                    Reset
+                </a>
+            </form>
+        </div>
 
-        <tbody>
-            @forelse($productionResults as $result)
-                <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $result->workOrder->nomor_wo }}</td>
-                    <td>{{ $result->workOrder->product->nama_produk }}</td>
-                    <td>{{ $result->workOrder->target_produksi }}</td>
-                    <td>{{ $result->jumlah_produksi }}</td>
-                    <td>{{ $result->jumlah_reject }}</td>
-                    <td>{{ ucfirst($result->status) }}</td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="7">Belum ada laporan produksi.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+        <div class="container">
+            <h3>A. Laporan Hasil Produksi</h3>
 
-    <br><br>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nomor WO</th>
+                            <th>Produk</th>
+                            <th>Target Produksi</th>
+                            <th>Jumlah Produksi</th>
+                            <th>Jumlah Reject</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
 
-    <h3>B. Laporan Biaya Produksi Aktif</h3>
+                    <tbody>
+                        @forelse($productionResults as $result)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ $result->workOrder->nomor_wo }}</td>
+                                <td>{{ $result->workOrder->product->nama_produk }}</td>
+                                <td>{{ $result->workOrder->target_produksi }}</td>
+                                <td>{{ $result->jumlah_produksi }}</td>
+                                <td>{{ $result->jumlah_reject }}</td>
+                                <td>
+                                    <span class="status {{ $result->status }}">
+                                        {{ ucfirst($result->status) }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7">
+                                    Belum ada laporan produksi.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-    <table border="1" cellpadding="10" cellspacing="0">
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Nomor WO</th>
-                <th>Produk</th>
-                <th>Biaya Bahan Baku</th>
-                <th>Biaya Tenaga Kerja</th>
-                <th>Biaya Overhead</th>
-                <th>Total Biaya</th>
-                <th>Biaya Per Unit</th>
-            </tr>
-        </thead>
+        <div class="container">
+            <h3>B. Laporan Biaya Produksi Aktif</h3>
 
-        <tbody>
-            @forelse($productionCosts as $cost)
-                <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $cost->workOrder->nomor_wo }}</td>
-                    <td>{{ $cost->workOrder->product->nama_produk }}</td>
-                    <td>Rp {{ number_format($cost->biaya_bahan_baku, 0, ',', '.') }}</td>
-                    <td>Rp {{ number_format($cost->biaya_tenaga_kerja, 0, ',', '.') }}</td>
-                    <td>Rp {{ number_format($cost->biaya_overhead, 0, ',', '.') }}</td>
-                    <td>Rp {{ number_format($cost->total_biaya, 0, ',', '.') }}</td>
-                    <td>Rp {{ number_format($cost->biaya_per_unit, 0, ',', '.') }}</td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="8">Belum ada perhitungan biaya produksi aktif.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nomor WO</th>
+                            <th>Produk</th>
+                            <th>Biaya Bahan Baku</th>
+                            <th>Biaya Tenaga Kerja</th>
+                            <th>Biaya Overhead</th>
+                            <th>Total Biaya</th>
+                            <th>Biaya Per Unit</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @forelse($productionCosts as $cost)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ $cost->workOrder->nomor_wo }}</td>
+                                <td>{{ $cost->workOrder->product->nama_produk }}</td>
+                                <td>Rp {{ number_format($cost->biaya_bahan_baku, 0, ',', '.') }}</td>
+                                <td>Rp {{ number_format($cost->biaya_tenaga_kerja, 0, ',', '.') }}</td>
+                                <td>Rp {{ number_format($cost->biaya_overhead, 0, ',', '.') }}</td>
+                                <td>Rp {{ number_format($cost->total_biaya, 0, ',', '.') }}</td>
+                                <td>Rp {{ number_format($cost->biaya_per_unit, 0, ',', '.') }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8">
+                                    Belum ada perhitungan biaya produksi aktif.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
 
 </body>
 </html>
